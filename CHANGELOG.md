@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-27
+
+### Added
+
+- Support pitch-preserving variable playback rates from `0.5x` to `3.0x` (including Bilibili speed presets and hold-`→` `3.0x`) using a zero-allocation stereo-linked WSOLA stretcher in the AudioWorklet (`1.0x` remains an exact bit-identical bypass).
+
+### Fixed
+
+- Improve background and occluded decoding sync stability with `MessageChannel` worker yields and a foreground video-lag resync guard.
+- Add 128-frame (2.67 ms) raised-cosine de-click micro-fades on timestamped PCM discontinuities across start, reset, seek, buffering, wait, trim, and rate changes.
+- Fix Bilibili SPA, playlist, and multi-part manifest discovery, redirected CDN CORS fetches (`credentials: 'omit'`), and synchronous `Extension context invalidated` handling after extension reload.
+- Reduce mid-segment seek recovery latency by slicing CMAF samples to a 4-frame (128 ms) preroll lead-in, discarding pre-target preroll PCM in the decoder worker, reusing the verified CMAF index / `AudioContext` / mute state across same-video seeks, and re-binding paused-seek volume/mute control ownership immediately.
+
 ## [0.2.2] - 2026-12-12
 
 ### Changed
