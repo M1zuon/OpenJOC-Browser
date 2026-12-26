@@ -7,6 +7,7 @@
 ### Added
 
 - Support pitch-preserving variable playback rates from `0.5x` to `3.0x` (including Bilibili speed presets and hold-`→` `3.0x`) using a zero-allocation stereo-linked WSOLA stretcher in the AudioWorklet (`1.0x` remains an exact bit-identical bypass).
+- Remember the overlay panel's minimized/collapsed capsule state across refreshes, new tabs, and video switches for both manual and automatic enable (errors still force the error panel open).
 
 ### Fixed
 
