@@ -26,6 +26,7 @@ const decoderSlot = new DecoderGenerationSlot<WasmDecoderClient>(
 let isPaused = false;
 let queuedAudioMs = 0;
 let playbackRate = 1;
+let minOutputPtsSamples = 0;
 let generation = 0;
 let pcmSequence = 0;
 let acceptedSequence = 0;
@@ -111,6 +112,10 @@ async function postAvailablePcm(currentGeneration: number): Promise<void> {
     const pcm = currentDecoder.receivePcm();
     if (pcm === null) {
       break;
+    }
+    const frameCount = pcm.samples.length / 2;
+    if (minOutputPtsSamples > 0 && pcm.ptsSamples !== null && pcm.ptsSamples + frameCount <= minOutputPtsSamples) {
+      continue;
     }
     const buffer = new ArrayBuffer(pcm.samples.byteLength);
     new Float32Array(buffer).set(pcm.samples);
@@ -244,6 +249,7 @@ async function ensureCmafDecoder(currentGeneration: number, requestedDialnorm: '
   decoderMode = requestedMode;
   isPaused = false;
   queuedAudioMs = 0;
+  minOutputPtsSamples = 0;
   pcmSequence = 0;
   acceptedSequence = 0;
   postDecoderStatus();
@@ -263,6 +269,9 @@ async function handleCmafSample(command: Extract<WorkerCommand, {type: 'decode-c
   if (!(await ensureCmafDecoder(currentGeneration, command.dialnorm, command.renderer, command.hrtf ?? DEFAULT_HRTF_PRESET, command.hrtfRevision ?? null))) return;
   await waitForCmafPlaybackBudget();
   if (!isCurrentGeneration(currentGeneration, generation)) return;
+  if (command.discontinuity) {
+    minOutputPtsSamples = command.discardBeforePtsSamples ?? 0;
+  }
   const status = requireDecoder().pushPacket(new Uint8Array(command.bytes), {
     ptsSamples: command.ptsSamples,
     discontinuity: command.discontinuity,
@@ -324,6 +333,7 @@ async function handleCommand(command: WorkerCommand): Promise<void> {
       isPaused = false;
       queuedAudioMs = 0;
       playbackRate = 1;
+      minOutputPtsSamples = 0;
       acceptedSequence = 0;
       if (decoderSlot.current() !== null) {
         postDecoderStatus();
